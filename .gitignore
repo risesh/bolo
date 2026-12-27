@@ -1,0 +1,5 @@
+.build/
+dist/
+*.wav
+*.bin
+.DS_Store

@@ -1,0 +1,24 @@
+import AppKit
+import BoloCore
+
+let args = Array(CommandLine.arguments.dropFirst())
+switch args.first {
+case "transcribe": CLI.transcribe(Array(args.dropFirst()))
+case "--version": print(AppInfo.version)
+default:
+    MainActor.assumeIsolated {
+        if let id = Bundle.main.bundleIdentifier,
+           NSRunningApplication.runningApplications(withBundleIdentifier: id).contains(where: { $0 != .current }) {
+            exit(0)
+        }
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}
+
+enum AppInfo {
+    static var version: String { Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev" }
+}
