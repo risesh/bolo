@@ -38,7 +38,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.mainMenu = Self.editMenu()
 
         pill.model.choose = { [weak self] p in self?.choose(p) }
-        recorder.onLevel = { [weak self] l in DispatchQueue.main.async { self?.pill.model.level = l } }
+        recorder.onLevel = { [weak self] l in
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.pill.model.level = l
+                // Wireless mics take a moment, so only say "Listening" once sound arrives.
+                if self.recording && self.pill.model.status == .starting { self.pill.show(.listening) }
+            }
+        }
         watcher.onEdited = { [weak self] a, b in self?.learn(from: a, to: b) }
         hotkey.key = config.hotkey
         hotkey.onDown = { [weak self] in self?.keyDown() }
@@ -112,7 +119,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         recording = true
         startedAt = Date()
         pill.model.level = 0
-        pill.show(.listening)
+        pill.show(.starting)
         recorder.start { [weak self] why in
             DispatchQueue.main.async {
                 self?.recording = false

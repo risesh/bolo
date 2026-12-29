@@ -12,9 +12,10 @@ let package = Package(
             checksum: "2482ad38f3c8f25a0521d284c9ad3e5838aaa812f57c936f32624b9b7b1bc36c"
         ),
         .target(name: "BoloCore", dependencies: ["whisper"]),
+        .target(name: "ObjCTry"),
         .executableTarget(
             name: "Bolo",
-            dependencies: ["BoloCore"],
+            dependencies: ["BoloCore", "ObjCTry"],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(name: "BoloCoreTests", dependencies: ["BoloCore"]),

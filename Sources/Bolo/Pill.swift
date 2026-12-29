@@ -4,7 +4,7 @@ import BoloCore
 
 @MainActor
 final class PillModel: ObservableObject {
-    enum Status: Equatable { case idle, listening, working, message(String) }
+    enum Status: Equatable { case idle, starting, listening, working, message(String) }
     @Published var status: Status = .idle
     @Published var level: Float = 0
     @Published var provider: Provider = .bolo
@@ -43,6 +43,8 @@ private struct PillView: View {
     @ViewBuilder private var status: some View {
         switch m.status {
         case .idle: EmptyView()
+        case .starting:
+            HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Starting mic") }
         case .listening:
             HStack(spacing: 6) {
                 Circle().fill(.red).frame(width: 8, height: 8).scaleEffect(1 + CGFloat(m.level) * 0.9)

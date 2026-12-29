@@ -2,6 +2,19 @@ import Foundation
 import BoloCore
 
 enum CLI {
+    /// Opens the microphone for one second and reports what arrived. Nothing is kept.
+    static func micTest() -> Never {
+        let r = Recorder()
+        r.start { why in print(why); exit(1) }
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            let s = await r.stop()
+            print("Microphone delivered \(String(format: "%.1f", Double(s.count) / Audio.sampleRate))s of audio")
+            exit(s.isEmpty ? 1 : 0)
+        }
+        dispatchMain()
+    }
+
     /// bolo transcribe [--lang auto|english|hinglish] file.wav ...
     static func transcribe(_ args: [String]) -> Never {
         var mode = LanguageMode.auto

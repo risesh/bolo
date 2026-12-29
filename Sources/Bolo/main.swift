@@ -4,6 +4,7 @@ import BoloCore
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "transcribe": CLI.transcribe(Array(args.dropFirst()))
+case "mic-test": CLI.micTest()
 case "--version": print(AppInfo.version)
 default:
     MainActor.assumeIsolated {

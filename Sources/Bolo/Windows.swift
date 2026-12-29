@@ -34,6 +34,11 @@ struct SetupView: View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Set up Bolo").font(.title2.weight(.semibold))
             row(Setup.micGranted, "Microphone", "Hears you while you hold the key.", "Allow", Setup.requestMic)
+            if !Recorder.hasMic {
+                row(false, "No microphone connected", "Connect AirPods, a headset or your iPhone.", "Sound Settings") {
+                    Setup.open("com.apple.Sound-Settings.extension")
+                }
+            }
             row(Setup.accessibilityGranted, "Accessibility", "Notices the key, pastes your text, and learns from your edits.", "Allow", Setup.requestAccessibility)
             if usesFn {
                 row(Setup.fnKeyFree, "Free up the fn key", "Set “Press 🌐 key to” to “Do Nothing”.", "Open Settings") {
