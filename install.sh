@@ -5,8 +5,12 @@
 #   install.sh --uninstall  remove the app and speech models, keep your dictionary
 set -euo pipefail
 
+# Everything is inside main, so a download cut off halfway runs nothing.
+main() {
+
 REPO="risesh/bolo"
 APP="$HOME/Applications/Bolo.app"
+CERT="d3ce89a61abe1efe2d06294d3d73649928b381c2"   # fingerprint of the signing certificate
 ID="io.github.bolo-dictation.Bolo"
 DATA="$HOME/Library/Application Support/Bolo"
 MODELS="$DATA/models"
@@ -93,7 +97,8 @@ else
   [ "$(sum "$tmp/Bolo.zip")" = "$(cut -d' ' -f1 "$tmp/sum")" ] || die "The download is damaged. Run this again."
 fi
 ditto -x -k "$tmp/Bolo.zip" "$tmp/app"
-codesign --verify --deep --strict "$tmp/app/Bolo.app" || die "The app's signature is invalid."
+codesign --verify --deep --strict -R "=certificate leaf = H\"$CERT\"" "$tmp/app/Bolo.app" ||
+  die "This app wasn't signed by Bolo's author. Nothing was installed."
 
 mkdir -p "$MODELS"
 for f in "${FILES[@]}"; do
@@ -111,3 +116,6 @@ rm -rf "$APP"
 ditto "$tmp/app/Bolo.app" "$APP"
 [ -n "${BOLO_NO_OPEN:-}" ] || open "$APP"
 say "Installed in ~/Applications. Look for the waveform icon in your menu bar."
+}
+
+main "$@"

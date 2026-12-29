@@ -54,12 +54,17 @@ struct FocusedField {
 enum Paster {
     enum Result { case pasted, copied(String), blocked }
 
+    /// Copies for the user to paste, on this Mac only.
+    static func copy(_ text: String) {
+        NSPasteboard.general.prepareForNewContents(with: .currentHostOnly)
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
     static func paste(_ text: String, into app: NSRunningApplication?) -> Result {
         if FocusedField.current()?.isPassword == true { return .blocked }
         let pb = NSPasteboard.general
         func copyOnly(_ why: String) -> Result {
-            pb.clearContents()
-            pb.setString(text, forType: .string)
+            copy(text)
             return .copied(why)
         }
         guard AXIsProcessTrusted() else { return copyOnly("Copied. Press ⌘V to paste") }
@@ -69,11 +74,13 @@ enum Paster {
         let saved = (pb.pasteboardItems ?? []).map { item in
             item.types.compactMap { t in item.data(forType: t).map { (t, $0) } }
         }
-        pb.clearContents()
+        // Host-only keeps dictation out of Universal Clipboard, which would send it to other devices.
+        pb.prepareForNewContents(with: .currentHostOnly)
         let item = NSPasteboardItem()
         item.setString(text, forType: .string)
         // Asks clipboard managers not to keep this.
         item.setString("", forType: .init("org.nspasteboard.TransientType"))
+        item.setString("", forType: .init("org.nspasteboard.ConcealedType"))
         pb.writeObjects([item])
         let ours = pb.changeCount
 

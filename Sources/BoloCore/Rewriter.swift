@@ -1,5 +1,17 @@
 import Foundation
 
+/// Keeps the request on this Mac: no redirects, no proxy, no cache.
+private final class LocalOnly: NSObject, URLSessionTaskDelegate {
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.connectionProxyDictionary = [:]
+        c.urlCache = nil
+        return URLSession(configuration: c, delegate: LocalOnly(), delegateQueue: nil)
+    }()
+    func urlSession(_ s: URLSession, task: URLSessionTask, willPerformHTTPRedirection r: HTTPURLResponse,
+                    newRequest: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
+}
+
 /// Optional polish using a local Ollama model. Returns nil on any problem, so callers keep the light version.
 public enum Rewriter {
     static let system = """
@@ -26,7 +38,7 @@ public enum Rewriter {
             model: model,
             messages: [Message(role: "system", content: sys), Message(role: "user", content: "<dictation>\n\(text)\n</dictation>")],
             stream: false, options: Options(temperature: 0), keep_alive: "10m"))
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await LocalOnly.session.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
               let reply = try? JSONDecoder().decode(Reply.self, from: data) else { return nil }
         return accept(reply.message.content, original: text)

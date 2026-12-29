@@ -165,8 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                let better = await Rewriter.polish(text, model: config.aiModel, words: dict.hints) { text = better }
             lastText = text
             if copyOnly {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
+                Paster.copy(text)
                 finish(.message("Copied. Press ⌘V to paste"), 4)
                 return
             }
@@ -337,8 +336,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Avoid counting the same fix twice if the field was edited too.
             watcher.stop()
             window.close()
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(fixed, forType: .string)
+            Paster.copy(fixed)
             lastText = fixed
             pill.show(.message("Copied"), hideAfter: 2)
             learn(from: t, to: fixed)

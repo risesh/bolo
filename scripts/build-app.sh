@@ -54,8 +54,9 @@ while IFS= read -r k; do old+=("$k"); done < <(security list-keychains -d user |
 restore() { security list-keychains -d user -s ${old[@]+"${old[@]}"}; [ -z "${tmp:-}" ] || rm -rf "$tmp"; }
 trap restore EXIT
 security list-keychains -d user -s ${old[@]+"${old[@]}"} "$kc"
-codesign --force --keychain "$kc" --sign "$id" "$app/Contents/Frameworks/whisper.framework"
-codesign --force --keychain "$kc" --sign "$id" "$app"
+codesign --force --keychain "$kc" --options runtime --sign "$id" "$app/Contents/Frameworks/whisper.framework"
+# The hardened runtime stops other programs loading code into Bolo to borrow its permissions.
+codesign --force --keychain "$kc" --options runtime --entitlements scripts/Bolo.entitlements --sign "$id" "$app"
 codesign --verify --deep --strict "$app"
 ditto -c -k --norsrc --noextattr --keepParent "$app" dist/Bolo.zip
 for word in "$USER" "$HOME" "$(scutil --get LocalHostName 2>/dev/null || hostname -s)"; do
