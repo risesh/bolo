@@ -11,6 +11,10 @@ public struct Config: Codable, Equatable {
     public var provider: Provider = .bolo
     /// When Bolo should hand back to Wispr Flow. Nil means no pending reset.
     public var returnToWisprAt: Date?
+    /// Setup has been shown at least once.
+    public var setupSeen = false
+    /// The user has picked between Bolo and Wispr Flow while both were available.
+    public var providerChosen = false
     public var learnFromEdits = true
     public var aiRewrite = false
     public var aiModel = "gemma3:4b"
@@ -28,6 +32,8 @@ public struct Config: Codable, Equatable {
         language = get(.language, language)
         provider = get(.provider, provider)
         returnToWisprAt = (try? c.decodeIfPresent(Date.self, forKey: .returnToWisprAt)) ?? nil
+        setupSeen = get(.setupSeen, setupSeen)
+        providerChosen = get(.providerChosen, providerChosen)
         learnFromEdits = get(.learnFromEdits, learnFromEdits)
         aiRewrite = get(.aiRewrite, aiRewrite)
         aiModel = get(.aiModel, aiModel)

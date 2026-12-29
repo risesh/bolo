@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hadAccessibility = Setup.accessibilityGranted
 
         if config.provider == .bolo { engine.warmUp(config.language) }
-        if !Setup.micGranted || !Setup.accessibilityGranted || (firstRun && config.hotkey == .fn && !Setup.fnKeyFree) { showSetup() }
+        if !Setup.micGranted || !Setup.accessibilityGranted || !config.setupSeen || (WisprFlow.isInstalled && !config.providerChosen) { showSetup() }
 
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(appLaunched(_:)), name: NSWorkspace.didLaunchApplicationNotification, object: nil)
@@ -218,11 +218,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func choose(_ p: Provider) { switchTo(p, announce: true) }
 
-    private func switchTo(_ p: Provider, announce: Bool) {
+    private func switchTo(_ p: Provider, announce: Bool, untilReset: Bool = true) {
+        guard p == .bolo || WisprFlow.isInstalled else { return }
         if p == .wispr && recording { cancel() }
         let changed = config.provider != p
         config.provider = p
-        if p == .wispr { config.returnToWisprAt = nil }
+        if p == .wispr || !untilReset { config.returnToWisprAt = nil }
         else if changed && WisprFlow.isInstalled { config.returnToWisprAt = WeeklyReset.next(after: Date()) }
         saveConfig()
         refreshSwitch()
@@ -312,7 +313,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func showSetup() {
-        window.show("Bolo", SetupView(usesFn: config.hotkey == .fn) { [weak self] in self?.window.close() })
+        config.setupSeen = true
+        saveConfig()
+        let view = SetupView(
+            usesFn: config.hotkey == .fn,
+            provider: { [weak self] in self?.config.provider ?? .bolo },
+            // Picking Bolo here is a standing choice, so it doesn't lapse at the weekly reset.
+            choose: { [weak self] p in self?.markChosen(); self?.switchTo(p, announce: true, untilReset: false) },
+            done: { [weak self] in self?.markChosen(); self?.window.close() })
+        window.show("Bolo", view)
+    }
+
+    private func markChosen() {
+        guard WisprFlow.isInstalled else { return }
+        config.providerChosen = true
+        saveConfig()
     }
 
     private func showFix() {

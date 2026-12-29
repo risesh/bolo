@@ -98,7 +98,7 @@ private let everyday: (String) -> Bool = { ["right", "write", "data", "bricks", 
         defer { try? FileManager.default.removeItem(at: u) }
         try Data(#"{"language":"klingon","hotkey":"rightOption"}"#.utf8).write(to: u)
         let c = Config.load(from: u)
-        #expect(c.language == .auto && c.hotkey == .rightOption && c.learnFromEdits)
+        #expect(!c.providerChosen && !c.setupSeen && c.language == .auto && c.hotkey == .rightOption && c.learnFromEdits)
         var d = c; d.returnToWisprAt = Date(timeIntervalSince1970: 1_800_000_000); try d.save(to: u)
         #expect(Config.load(from: u) == d)
     }

@@ -5,6 +5,7 @@ import AppKit
 enum WisprFlow {
     static let bundleID = "com.electron.wispr-flow"
 
+    static let website = URL(string: "https://wisprflow.ai")!
     static var url: URL? { NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) }
     static var isInstalled: Bool { url != nil }
     static var running: [NSRunningApplication] { NSRunningApplication.runningApplications(withBundleIdentifier: bundleID) }

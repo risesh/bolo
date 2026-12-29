@@ -26,6 +26,8 @@ enum Setup {
 
 struct SetupView: View {
     let usesFn: Bool
+    let provider: () -> Provider
+    let choose: (Provider) -> Void
     let done: () -> Void
     @State private var tick = 0
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
@@ -33,6 +35,22 @@ struct SetupView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Set up Bolo").font(.title2.weight(.semibold))
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Which app should handle dictation?").fontWeight(.medium)
+                if WisprFlow.isInstalled {
+                    card(.wispr, "Wispr Flow first", "Switch to Bolo when your words run out. Goes back after the weekly reset.")
+                    card(.bolo, "Bolo", "Runs on this Mac. No word limit.")
+                    Text("Change this any time: hold your key and click the other name.").font(.callout).foregroundStyle(.secondary)
+                } else {
+                    card(.bolo, "Bolo", "Runs on this Mac. No word limit.")
+                    HStack {
+                        Text("Wispr Flow isn’t installed. Install it to switch between the two.").font(.callout).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Get Wispr Flow") { NSWorkspace.shared.open(WisprFlow.website) }
+                    }
+                }
+            }
+            Divider()
             row(Setup.micGranted, "Microphone", "Hears you while you hold the key.", "Allow", Setup.requestMic)
             if !Recorder.hasMic {
                 row(false, "No microphone connected", "Connect AirPods, a headset or your iPhone.", "Sound Settings") {
@@ -56,6 +74,26 @@ struct SetupView: View {
         .frame(width: 460)
         .id(tick)
         .onReceive(timer) { _ in tick += 1 }
+    }
+
+    private func card(_ p: Provider, _ title: String, _ detail: String) -> some View {
+        let on = provider() == p
+        return Button { choose(p); tick += 1 } label: {
+            HStack(spacing: 12) {
+                Image(systemName: on ? "largecircle.fill.circle" : "circle").font(.title3)
+                    .foregroundStyle(on ? Color.accentColor : .secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).fontWeight(.medium)
+                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            .padding(10)
+            .contentShape(Rectangle())
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(on ? Color.accentColor : Color.gray.opacity(0.35)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func row(_ ok: Bool, _ title: String, _ detail: String, _ action: String, _ run: @escaping () -> Void) -> some View {
