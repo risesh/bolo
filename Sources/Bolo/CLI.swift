@@ -1,15 +1,25 @@
-import Foundation
+import AVFoundation
 import BoloCore
 
 enum CLI {
-    /// Opens the microphone for one second and reports what arrived. Nothing is kept.
+    /// Opens the microphone for four seconds and reports how quickly sound arrives. Nothing is kept.
     static func micTest() -> Never {
         let r = Recorder()
+        let t0 = Date()
+        final class Seen: @unchecked Sendable { var buffer = false, sound = false }
+        let seen = Seen()
+        func ms() -> Int { Int(Date().timeIntervalSince(t0) * 1000) }
+        print("Microphone: \(AVCaptureDevice.default(for: .audio)?.localizedName ?? "none")")
+        r.onLevel = { l in
+            if !seen.buffer { seen.buffer = true; print("First audio after \(ms()) ms") }
+            // Devices can send pure digital silence while they wake up.
+            if l > 0 && !seen.sound { seen.sound = true; print("First real sound after \(ms()) ms") }
+        }
         r.start { why in print(why); exit(1) }
         Task {
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: .seconds(4))
             let s = await r.stop()
-            print("Microphone delivered \(String(format: "%.1f", Double(s.count) / Audio.sampleRate))s of audio")
+            print("Received \(String(format: "%.1f", Double(s.count) / Audio.sampleRate))s of audio in 4s")
             exit(s.isEmpty ? 1 : 0)
         }
         dispatchMain()

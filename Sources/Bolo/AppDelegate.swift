@@ -42,8 +42,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             DispatchQueue.main.async {
                 guard let self else { return }
                 self.pill.model.level = l
-                // Wireless mics take a moment, so only say "Listening" once sound arrives.
-                if self.recording && self.pill.model.status == .starting { self.pill.show(.listening) }
+                // Bluetooth mics send pure digital silence for a second or two while they wake up, so only
+                // say "Listening" once real sound arrives. The limit covers mics that mute quiet rooms.
+                if self.recording && self.pill.model.status == .starting,
+                   l > 0 || Date().timeIntervalSince(self.startedAt) > 3 { self.pill.show(.listening) }
             }
         }
         watcher.onEdited = { [weak self] a, b in self?.learn(from: a, to: b) }
