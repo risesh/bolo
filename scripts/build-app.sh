@@ -11,6 +11,9 @@ rm -rf dist
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Frameworks"
 cp "$bin/Bolo" "$app/Contents/MacOS/Bolo"
 cp -R "$bin/whisper.framework" "$app/Contents/Frameworks/"
+# Debug info holds full source paths, which include the Mac's username.
+strip -S -x "$app/Contents/MacOS/Bolo"
+xattr -cr "$app"
 cat > "$app/Contents/Info.plist" <<P
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -54,5 +57,11 @@ security list-keychains -d user -s ${old[@]+"${old[@]}"} "$kc"
 codesign --force --keychain "$kc" --sign "$id" "$app/Contents/Frameworks/whisper.framework"
 codesign --force --keychain "$kc" --sign "$id" "$app"
 codesign --verify --deep --strict "$app"
-ditto -c -k --keepParent "$app" dist/Bolo.zip
-shasum -a 256 dist/Bolo.zip
+ditto -c -k --norsrc --noextattr --keepParent "$app" dist/Bolo.zip
+for word in "$USER" "$HOME" "$(scutil --get LocalHostName 2>/dev/null || hostname -s)"; do
+  if grep -rqaiF -- "$word" "$app"; then
+    rm -f dist/Bolo.zip
+    echo "Stopped: the app contains this Mac's personal details ($word)." >&2; exit 1
+  fi
+done
+(cd dist && shasum -a 256 Bolo.zip | tee Bolo.zip.sha256)
