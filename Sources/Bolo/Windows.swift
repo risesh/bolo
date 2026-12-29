@@ -38,13 +38,13 @@ struct SetupView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Which app should handle dictation?").fontWeight(.medium)
                 if WisprFlow.isInstalled {
-                    card(.wispr, "Wispr Flow first", "Switch to Bolo when your words run out. Goes back after the weekly reset.")
+                    card(.wispr, "Wispr Flow first", "Switch to Bolo when your words run out each week.")
                     card(.bolo, "Bolo", "Runs on this Mac. No word limit.")
                     Text("Change this any time: hold your key and click the other name.").font(.callout).foregroundStyle(.secondary)
                 } else {
                     card(.bolo, "Bolo", "Runs on this Mac. No word limit.")
                     HStack {
-                        Text("Wispr Flow isn’t installed. Install it to switch between the two.").font(.callout).foregroundStyle(.secondary)
+                        Text("Wispr Flow isn’t installed on this Mac.").font(.callout).foregroundStyle(.secondary)
                         Spacer()
                         Button("Get Wispr Flow") { NSWorkspace.shared.open(WisprFlow.website) }
                     }
