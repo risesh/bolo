@@ -29,6 +29,24 @@ public enum Audio {
         return Array(UnsafeBufferPointer(start: ch[0], count: Int(out.frameLength)))
     }
 
+    /// Trims silence from both ends and evens out the volume. Quiet speech after a silent
+    /// start, typical of Bluetooth mics, otherwise confuses language detection.
+    public static func prepare(_ s: [Float]) -> [Float] {
+        let w = 800
+        let levels = stride(from: 0, to: s.count - w + 1, by: w).map { i -> Float in
+            (s[i..<(i + w)].reduce(0) { $0 + $1 * $1 } / Float(w)).squareRoot()
+        }
+        guard let top = levels.max(), top > 0 else { return s }
+        // Relative to the loudest moment, so soft syllables at the edges are kept.
+        let floor = top * 0.06
+        guard let first = levels.firstIndex(where: { $0 > floor }), let last = levels.lastIndex(where: { $0 > floor }) else { return s }
+        let pad = Int(sampleRate * 0.25)
+        let cut = s[max(0, first * w - pad)..<min(s.count, (last + 1) * w + pad)]
+        let peak = cut.reduce(0) { max($0, abs($1)) }
+        let gain = min(20, 0.7 / max(peak, 0.0001))
+        return cut.map { $0 * gain }
+    }
+
     /// True if any 100 ms window is loud enough to be speech. Whisper invents text from silence.
     public static func hasSpeech(_ s: [Float], threshold: Float = 0.004) -> Bool {
         let w = 1600

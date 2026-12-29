@@ -8,6 +8,7 @@ private let everyday: (String) -> Bool = { ["right", "write", "data", "bricks", 
     @Test func removesFillers() {
         #expect(Cleanup.light(" Um, so this is, uh, fine .") == "So this is, fine.")
         #expect(Cleanup.light("Uh, let's go") == "Let's go")
+        #expect(Cleanup.light("Is it working?, yes") == "Is it working? yes")
         #expect(Cleanup.light("send it, um.") == "send it.")
         #expect(Cleanup.light("It's fine. Um. Next one.") == "It's fine. Next one.")
     }
@@ -109,6 +110,18 @@ private let everyday: (String) -> Bool = { ["right", "write", "data", "bricks", 
         #expect(!Audio.hasSpeech([Float](repeating: 0.0005, count: 32000)))
         #expect(!Audio.hasSpeech([]))
         #expect(Audio.hasSpeech((0..<32000).map { sin(Float($0) * 0.1) * 0.1 }))
+    }
+    @Test func prepareTrimsAndLevels() {
+        let voice = (0..<16000).map { sin(Float($0) * 0.1) * 0.05 }
+        let out = Audio.prepare([Float](repeating: 0, count: 28800) + voice + [Float](repeating: 0, count: 16000))
+        #expect(out.count >= 16000 && out.count <= 16000 + 9600)
+        #expect(abs(out.max()! - 0.7) < 0.05)
+        #expect(Audio.prepare([]).isEmpty)
+        #expect(Audio.prepare([Float](repeating: 0, count: 4000)).count == 4000)
+    }
+    @Test func unsureMeansHinglish() {
+        #expect(Engine.pick(english: 0.41, confidence: 0.7) == .hinglish)
+        #expect(Engine.pick(english: 0.95, confidence: 0.7) == .english)
     }
     @Test func rewriteRejectsAnswers() {
         let q = "what is the capital of france"

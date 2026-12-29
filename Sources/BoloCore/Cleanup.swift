@@ -11,6 +11,7 @@ public enum Cleanup {
         s = sub(s, #"\s+([,.!?;:])(?![\p{L}\p{N}])"#, "$1")
         s = sub(s, #",(?:\s*,)+"#, ",")
         s = sub(s, #",\s*([.!?])"#, "$1")
+        s = sub(s, #"([.!?]),(?=\s|$)"#, "$1")
         s = sub(s, #"^[\s,.;:]+(?=[\p{L}\p{N}])"#, "")
         s = s.trimmingCharacters(in: .whitespacesAndNewlines)
         if !s.contains(where: { $0.isLetter || $0.isNumber }) { return "" }

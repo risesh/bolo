@@ -25,6 +25,17 @@ enum CLI {
         dispatchMain()
     }
 
+    /// bolo detect file.wav ... prints language scores.
+    static func detect(_ files: [String]) -> Never {
+        let engine = Engine()
+        for f in files {
+            guard let s = (try? Audio.load(URL(fileURLWithPath: f))).map(Audio.prepare), let r = try? engine.languageScores(s) else { print("\(f): failed"); continue }
+            print(String(format: "%@  small en=%.3f hi=%.3f   large en=%.3f hi=%.3f", (f as NSString).lastPathComponent, r.small.en, r.small.hi, r.large.en, r.large.hi))
+        }
+        engine.shutdown()
+        exit(0)
+    }
+
     /// bolo transcribe [--lang auto|english|hinglish] file.wav ...
     static func transcribe(_ args: [String]) -> Never {
         var mode = LanguageMode.auto
@@ -46,8 +57,8 @@ enum CLI {
             for f in paths {
                 do {
                     let s = try Audio.load(URL(fileURLWithPath: f))
-                    let r = try await engine.transcribe(s, mode: chosen, hints: dict.hints, hindiThreshold: config.hindiThreshold)
-                    let hi = r.hindiProbability.map { String(format: " hindi=%.3f", $0) } ?? ""
+                    let r = try await engine.transcribe(s, mode: chosen, hints: dict.hints, englishConfidence: config.englishConfidence)
+                    let hi = r.englishScore.map { String(format: " english=%.3f", $0) } ?? ""
                     print("\((f as NSString).lastPathComponent) [\(r.language.rawValue)\(hi) audio=\(String(format: "%.1f", Double(s.count) / Audio.sampleRate))s took=\(String(format: "%.2f", r.seconds))s]")
                     print("  " + dict.apply(to: Cleanup.light(r.text)))
                 } catch { print("\(f): \(error.localizedDescription)"); failed = true }

@@ -5,7 +5,7 @@ public enum SpeechLanguage: String { case english, hinglish }
 public struct Transcript {
     public let text: String
     public let language: SpeechLanguage
-    public let hindiProbability: Float?
+    public let englishScore: Float?
     public let seconds: Double
 }
 
@@ -28,6 +28,10 @@ public final class Engine: @unchecked Sendable {
         let base = l == .english ? "ggml-large-v3-turbo" : "ggml-apex-hinglish"
         return ["\(base)-q8_0.bin", "\(base)-q5_0.bin"]
     }
+    /// When unsure, prefer the Hinglish model: it copes well with English, while the English
+    /// model turns Hindi into made-up English translations.
+    static func pick(english: Float, confidence: Float) -> SpeechLanguage { english >= confidence ? .english : .hinglish }
+
     static let detectorFile = "ggml-base-q5_1.bin"
 
     private func model(_ l: SpeechLanguage) throws -> WhisperModel {
@@ -53,8 +57,8 @@ public final class Engine: @unchecked Sendable {
     public func warmUp(_ mode: LanguageMode) {
         queue.async { [self] in
             if mode == .auto { _ = try? detectorModel() }
-            if mode != .hinglish { _ = try? model(.english) }
-            if mode == .hinglish || (mode == .auto && keepBoth) { _ = try? model(.hinglish) }
+            if mode == .english || (mode == .auto && keepBoth) { _ = try? model(.english) }
+            if mode != .english { _ = try? model(.hinglish) }
         }
     }
 
@@ -63,23 +67,33 @@ public final class Engine: @unchecked Sendable {
         queue.sync { loaded.removeAll(); detector = nil }
     }
 
-    public func transcribe(_ samples: [Float], mode: LanguageMode, hints: [String], hindiThreshold: Float) async throws -> Transcript {
+    /// Language scores from the small detector and the full English model, for tuning.
+    public func languageScores(_ samples: [Float]) throws -> (small: (en: Float, hi: Float), large: (en: Float, hi: Float)) {
+        try queue.sync {
+            let small = try detectorModel().detect(samples)
+            let large = try model(.english).detect(samples)
+            return (small: small, large: large)
+        }
+    }
+
+    public func transcribe(_ samples: [Float], mode: LanguageMode, hints: [String], englishConfidence: Float) async throws -> Transcript {
         try await withCheckedThrowingContinuation { k in
             queue.async { [self] in
                 k.resume(with: Result {
                     let t0 = Date()
-                    var hi: Float?
+                    let audio = Audio.prepare(samples)
+                    var score: Float?
                     let lang: SpeechLanguage
                     switch mode {
                     case .english: lang = .english
                     case .hinglish: lang = .hinglish
                     case .auto:
-                        let p = try detectorModel().detect(samples)
-                        hi = p.hi
-                        lang = p.hi >= hindiThreshold ? .hinglish : .english
+                        let p = try detectorModel().detect(audio)
+                        score = p.en
+                        lang = Self.pick(english: p.en, confidence: englishConfidence)
                     }
-                    let text = try model(lang).transcribe(samples, language: "en", hints: hints)
-                    return Transcript(text: text, language: lang, hindiProbability: hi, seconds: Date().timeIntervalSince(t0))
+                    let text = try model(lang).transcribe(audio, language: "en", hints: hints)
+                    return Transcript(text: text, language: lang, englishScore: score, seconds: Date().timeIntervalSince(t0))
                 })
             }
         }

@@ -18,8 +18,8 @@ public struct Config: Codable, Equatable {
     public var learnFromEdits = true
     public var aiRewrite = false
     public var aiModel = "gemma3:4b"
-    /// Probability of Hindi at or above which the Hinglish model is used.
-    public var hindiThreshold: Float = 0.15
+    /// How sure Bolo must be that speech is English (0 to 1) before using the English model.
+    public var englishConfidence: Float = 0.7
 
     public init() {}
 
@@ -37,7 +37,7 @@ public struct Config: Codable, Equatable {
         learnFromEdits = get(.learnFromEdits, learnFromEdits)
         aiRewrite = get(.aiRewrite, aiRewrite)
         aiModel = get(.aiModel, aiModel)
-        hindiThreshold = get(.hindiThreshold, hindiThreshold)
+        englishConfidence = get(.englishConfidence, englishConfidence)
     }
 
     public static func load(from url: URL = Paths.config) -> Config {

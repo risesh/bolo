@@ -158,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard Audio.hasSpeech(samples) else { finish(.message("Didn't hear anything"), 2); return }
         let dict = loadDictionary() ?? PersonalDictionary()
         do {
-            let r = try await engine.transcribe(samples, mode: config.language, hints: dict.hints, hindiThreshold: config.hindiThreshold)
+            let r = try await engine.transcribe(samples, mode: config.language, hints: dict.hints, englishConfidence: config.englishConfidence)
             var text = dict.apply(to: Cleanup.light(r.text))
             guard !text.isEmpty else { finish(.message("Didn't catch that"), 2); return }
             if config.aiRewrite, text.split(separator: " ").count > 3,

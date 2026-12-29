@@ -4,8 +4,12 @@ import BoloCore
 let args = Array(CommandLine.arguments.dropFirst())
 switch args.first {
 case "transcribe": CLI.transcribe(Array(args.dropFirst()))
+case "detect": CLI.detect(Array(args.dropFirst()))
 case "mic-test": CLI.micTest()
 case "--version": print(AppInfo.version)
+case let unknown? where !unknown.hasPrefix("-"):
+    print("Unknown command \(unknown). Use transcribe, detect or mic-test.")
+    exit(2)
 default:
     MainActor.assumeIsolated {
         if let id = Bundle.main.bundleIdentifier,
